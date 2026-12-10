@@ -10,4 +10,4 @@ build:
                 app_id: 58fa9ed9-51c1-4641-8b79-f13d2ea2a7ee
                 build_commands:
                     - pwsh -NoProfile -File ./build.ps1
-                output_path: RandomPhotoShare.apk
+                output_path: RNGPhotoShare.apk

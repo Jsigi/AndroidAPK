@@ -16,7 +16,7 @@ function Invoke-BuildTool {
 $toolCache = Join-Path $env:LOCALAPPDATA 'RandomPhotoAndroidTools'
 $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
 $staging = Join-Path $tempRoot ('random-photo-apk-' + [Guid]::NewGuid().ToString('N'))
-$output = Join-Path $PSScriptRoot 'RandomPhotoShare.apk'
+$output = Join-Path $PSScriptRoot 'RNGPhotoShare.apk'
 $key = Join-Path $toolCache 'random-photo-share-debug.jks'
 
 New-Item -ItemType Directory -Force $toolCache, $staging | Out-Null
