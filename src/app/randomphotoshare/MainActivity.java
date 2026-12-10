@@ -59,7 +59,7 @@ public final class MainActivity extends Activity {
         scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
 
         TextView title = new TextView(this);
-        title.setText("Random Photo Share");
+        title.setText(getApplicationInfo().loadLabel(getPackageManager()));
         title.setTextSize(34);
         title.setTextColor(INK);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
