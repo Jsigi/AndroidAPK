@@ -1,13 +1,11 @@
 package app.randomphotoshare;
 
-import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ContentUris;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Typeface;
@@ -26,7 +24,7 @@ import android.widget.TextView;
 
 import java.util.concurrent.ThreadLocalRandom;
 
-public final class MainActivity extends Activity {
+public class MainActivity extends Activity {
     private static final int PHOTO_PERMISSION = 1;
     private static final String DISCORD_PACKAGE = "com.discord";
     private static final int INK = 0xff181e35;
@@ -35,6 +33,7 @@ public final class MainActivity extends Activity {
     private static final int BACKGROUND = 0xfff5f6ff;
     private Button shareButton;
     private TextView status;
+    private boolean picking;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -85,6 +84,12 @@ public final class MainActivity extends Activity {
         shareButton.setOnClickListener(view -> requestOrPick());
         addWithTopMargin(content, shareButton, 28);
 
+        Button schedule = new Button(this);
+        schedule.setText("Schedule a reminder");
+        schedule.setAllCaps(false);
+        schedule.setOnClickListener(view -> startActivity(new Intent(this, ScheduleActivity.class)));
+        addWithTopMargin(content, schedule, 12);
+
         status = new TextView(this);
         status.setTextSize(15);
         status.setTextColor(MUTED);
@@ -94,6 +99,19 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
         }
+        if ((state == null && openedFromReminder()) || (state != null && state.getBoolean("picking"))) {
+            requestOrPick();
+        }
+    }
+
+    protected boolean openedFromReminder() {
+        return false;
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean("picking", picking);
     }
 
     private void addWithTopMargin(LinearLayout parent, TextView child, int margin) {
@@ -106,25 +124,15 @@ public final class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private String fullPhotoPermission() {
-        return Build.VERSION.SDK_INT >= 33
-                ? Manifest.permission.READ_MEDIA_IMAGES
-                : Manifest.permission.READ_EXTERNAL_STORAGE;
-    }
-
-    private boolean hasFullPhotoAccess() {
-        return checkSelfPermission(fullPhotoPermission()) == PackageManager.PERMISSION_GRANTED;
-    }
-
     private void requestOrPick() {
-        if (hasFullPhotoAccess()) {
+        if (picking) {
+            return;
+        }
+        if (GalleryAccess.allowed(this)) {
             pickAndShare();
             return;
         }
-        String[] permissions = Build.VERSION.SDK_INT >= 34
-                ? new String[]{fullPhotoPermission(), Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED}
-                : new String[]{fullPhotoPermission()};
-        requestPermissions(permissions, PHOTO_PERMISSION);
+        requestPermissions(GalleryAccess.permissions(), PHOTO_PERMISSION);
     }
 
     @Override
@@ -133,7 +141,7 @@ public final class MainActivity extends Activity {
         if (requestCode != PHOTO_PERMISSION || results.length == 0) {
             return;
         }
-        if (hasFullPhotoAccess()) {
+        if (GalleryAccess.allowed(this)) {
             pickAndShare();
             return;
         }
@@ -148,6 +156,7 @@ public final class MainActivity extends Activity {
     }
 
     private void pickAndShare() {
+        picking = true;
         shareButton.setEnabled(false);
         status.setText("Picking a photo…");
         new Thread(() -> {
@@ -155,7 +164,7 @@ public final class MainActivity extends Activity {
                 Photo photo = pickPhoto();
                 runOnUiThread(() -> share(photo));
             } catch (RuntimeException error) {
-                runOnUiThread(() -> finishPicking(hasFullPhotoAccess()
+                runOnUiThread(() -> finishPicking(GalleryAccess.allowed(this)
                         ? "Couldn’t read the gallery. Try again."
                         : "Allow full photo access and try again."));
             }
@@ -213,6 +222,7 @@ public final class MainActivity extends Activity {
     }
 
     private void finishPicking(String message) {
+        picking = false;
         shareButton.setEnabled(true);
         status.setText(message);
     }

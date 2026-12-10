@@ -29,12 +29,13 @@ try {
     $aligned = Join-Path $staging 'aligned.apk'
     $signed = Join-Path $staging 'signed.apk'
     $manifest = Join-Path $PSScriptRoot 'AndroidManifest.xml'
-    $source = Join-Path $PSScriptRoot 'src\app\randomphotoshare\MainActivity.java'
+    $sources = @(Get-ChildItem -LiteralPath "$PSScriptRoot\src\app\randomphotoshare" -Filter '*.java' -File |
+        ForEach-Object FullName)
 
     Invoke-BuildTool "$BuildTools\aapt2.exe" @('compile', '--dir', "$PSScriptRoot\res", '-o', $resources)
     Invoke-BuildTool "$BuildTools\aapt2.exe" @('link', '-I', $PlatformJar, '--manifest', $manifest,
         '-o', $unsigned, $resources)
-    Invoke-BuildTool 'javac' @('--release', '17', '-classpath', $PlatformJar, '-d', $classes, $source)
+    Invoke-BuildTool 'javac' (@('--release', '17', '-classpath', $PlatformJar, '-d', $classes) + $sources)
     Invoke-BuildTool 'jar' @('--create', '--file', $classJar, '-C', $classes, '.')
     Invoke-BuildTool 'java' @('-cp', "$BuildTools\lib\d8.jar", 'com.android.tools.r8.D8',
         '--lib', $PlatformJar, '--min-api', '29', '--output', $staging, $classJar)
