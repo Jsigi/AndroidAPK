@@ -1,0 +1,13 @@
+project:
+    id: 8e6eee0c-b730-487c-aeb2-9b071440637b
+session:
+    idle_timeout_seconds: 1800
+build:
+    framework: android
+    profiles:
+        preview:
+            android:
+                app_id: 58fa9ed9-51c1-4641-8b79-f13d2ea2a7ee
+                build_commands:
+                    - pwsh -NoProfile -File ./build.ps1
+                output_path: RandomPhotoShare.apk
